@@ -7,22 +7,27 @@ import '../utils/calculator_engine.dart';
 import '../utils/currency_formatter.dart';
 import '../utils/share_service.dart';
 import '../i18n/app_strings.dart';
+import '../theme/expressive_theme.dart';
+import '../widgets/expressive_components.dart';
+import '../widgets/expressive_floating_nav_bar.dart';
 
 class DsrTab extends StatefulWidget {
   final String lang;
   final AgentProfile? agentProfile;
+  final TabShareBridge? shareBridge;
 
   const DsrTab({
     super.key,
     required this.lang,
     this.agentProfile,
+    this.shareBridge,
   });
 
   @override
   State<DsrTab> createState() => _DsrTabState();
 }
 
-class _DsrTabState extends State<DsrTab> {
+class _DsrTabState extends State<DsrTab> with AutomaticKeepAliveClientMixin {
   final _curr = NumberFormat('#,##0', 'en_US');
 
   final _incomeController = TextEditingController(text: '6,000');
@@ -42,14 +47,23 @@ class _DsrTabState extends State<DsrTab> {
   double _dsrLimitPercent = 70;
 
   @override
+  bool get wantKeepAlive => true;
+
+  @override
   void initState() {
     super.initState();
-    _incomeController.addListener(() => _updateNum(_incomeController, (v) => _income = v));
-    _carController.addListener(() => _updateNum(_carController, (v) => _car = v));
-    _housingController.addListener(() => _updateNum(_housingController, (v) => _housing = v));
-    _creditCardController.addListener(() => _updateNum(_creditCardController, (v) => _creditCard = v));
-    _personalLoanController.addListener(() => _updateNum(_personalLoanController, (v) => _personal = v));
-    _ptptnController.addListener(() => _updateNum(_ptptnController, (v) => _ptptn = v));
+    _incomeController
+        .addListener(() => _updateNum(_incomeController, (v) => _income = v));
+    _carController
+        .addListener(() => _updateNum(_carController, (v) => _car = v));
+    _housingController
+        .addListener(() => _updateNum(_housingController, (v) => _housing = v));
+    _creditCardController.addListener(
+        () => _updateNum(_creditCardController, (v) => _creditCard = v));
+    _personalLoanController.addListener(
+        () => _updateNum(_personalLoanController, (v) => _personal = v));
+    _ptptnController
+        .addListener(() => _updateNum(_ptptnController, (v) => _ptptn = v));
   }
 
   void _updateNum(TextEditingController ctrl, void Function(double) setter) {
@@ -81,12 +95,42 @@ class _DsrTabState extends State<DsrTab> {
 
   String _fmt(double val) => 'RM ${_curr.format(val.round())}';
 
+  void _shareWhatsApp(DsrResult res) {
+    final text = ShareService.formatDsrWhatsApp(
+      res: res,
+      lang: widget.lang,
+      agent: widget.agentProfile,
+    );
+    ShareService.launchWhatsApp(text);
+  }
+
+  void _copyReport(DsrResult res) {
+    final text = ShareService.formatDsrWhatsApp(
+      res: res,
+      lang: widget.lang,
+      agent: widget.agentProfile,
+    );
+    Clipboard.setData(ClipboardData(text: text));
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(AppStrings.tr('copied', widget.lang)),
+        behavior: SnackBarBehavior.floating,
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
+    super.build(context);
     final theme = Theme.of(context);
+    final cs = theme.colorScheme;
     final res = _result;
-
     final isDark = theme.brightness == Brightness.dark;
+
+    widget.shareBridge?.onShareWhatsApp = () => _shareWhatsApp(_result);
+    widget.shareBridge?.onCopy = () => _copyReport(_result);
+    widget.shareBridge?.copyLabel = AppStrings.tr('copyDsr', widget.lang);
 
     Color bgContainerColor;
     Color borderStrokeColor;
@@ -99,58 +143,49 @@ class _DsrTabState extends State<DsrTab> {
     switch (res.status) {
       case DsrStatus.healthy:
         bgContainerColor = isDark
-            ? const Color(0xFF064E3B).withValues(alpha: 0.4)
+            ? const Color(0xFF064E3B).withValues(alpha: 0.42)
             : const Color(0xFFDCFCE7);
         borderStrokeColor = isDark
-            ? const Color(0xFF059669).withValues(alpha: 0.6)
+            ? const Color(0xFF059669).withValues(alpha: 0.55)
             : const Color(0xFF86EFAC);
-        statusTextColor = isDark
-            ? const Color(0xFF86EFAC)
-            : const Color(0xFF14532D);
-        statusDetailColor = isDark
-            ? const Color(0xFFBBF7D0)
-            : const Color(0xFF166534);
-        percentageColor = isDark
-            ? const Color(0xFF4ADE80)
-            : const Color(0xFF15803D);
+        statusTextColor =
+            isDark ? const Color(0xFF86EFAC) : const Color(0xFF14532D);
+        statusDetailColor =
+            isDark ? const Color(0xFFBBF7D0) : const Color(0xFF166534);
+        percentageColor =
+            isDark ? const Color(0xFF4ADE80) : const Color(0xFF15803D);
         statusText = AppStrings.tr('statusHealthy', widget.lang);
         statusIcon = Icons.check_circle_rounded;
         break;
       case DsrStatus.moderate:
         bgContainerColor = isDark
-            ? const Color(0xFF451A03).withValues(alpha: 0.4)
+            ? const Color(0xFF451A03).withValues(alpha: 0.45)
             : const Color(0xFFFEF3C7);
         borderStrokeColor = isDark
-            ? const Color(0xFFD97706).withValues(alpha: 0.6)
+            ? const Color(0xFFD97706).withValues(alpha: 0.55)
             : const Color(0xFFFDE68A);
-        statusTextColor = isDark
-            ? const Color(0xFFFDE047)
-            : const Color(0xFF78350F);
-        statusDetailColor = isDark
-            ? const Color(0xFFFEF08A)
-            : const Color(0xFF92400E);
-        percentageColor = isDark
-            ? const Color(0xFFFBBF24)
-            : const Color(0xFFB45309);
+        statusTextColor =
+            isDark ? const Color(0xFFFDE047) : const Color(0xFF78350F);
+        statusDetailColor =
+            isDark ? const Color(0xFFFEF08A) : const Color(0xFF92400E);
+        percentageColor =
+            isDark ? const Color(0xFFFBBF24) : const Color(0xFFB45309);
         statusText = AppStrings.tr('statusModerate', widget.lang);
         statusIcon = Icons.info_rounded;
         break;
       case DsrStatus.critical:
         bgContainerColor = isDark
-            ? const Color(0xFF450A0A).withValues(alpha: 0.4)
+            ? const Color(0xFF450A0A).withValues(alpha: 0.45)
             : const Color(0xFFFEE2E2);
         borderStrokeColor = isDark
-            ? const Color(0xFFDC2626).withValues(alpha: 0.6)
+            ? const Color(0xFFDC2626).withValues(alpha: 0.55)
             : const Color(0xFFFECACA);
-        statusTextColor = isDark
-            ? const Color(0xFFFCA5A5)
-            : const Color(0xFF7F1D1D);
-        statusDetailColor = isDark
-            ? const Color(0xFFFECDD3)
-            : const Color(0xFF991B1B);
-        percentageColor = isDark
-            ? const Color(0xFFF87171)
-            : const Color(0xFFB91C1C);
+        statusTextColor =
+            isDark ? const Color(0xFFFCA5A5) : const Color(0xFF7F1D1D);
+        statusDetailColor =
+            isDark ? const Color(0xFFFECDD3) : const Color(0xFF991B1B);
+        percentageColor =
+            isDark ? const Color(0xFFF87171) : const Color(0xFFB91C1C);
         statusText = AppStrings.tr('statusCritical', widget.lang);
         statusIcon = Icons.warning_rounded;
         break;
@@ -161,47 +196,38 @@ class _DsrTabState extends State<DsrTab> {
       onTap: () => FocusManager.instance.primaryFocus?.unfocus(),
       child: SingleChildScrollView(
         keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
-        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+        padding: const EdgeInsets.fromLTRB(16, 6, 16, 0),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             // 1. Income Card
-            Card(
-              elevation: 0,
-              color: theme.colorScheme.surfaceContainerHighest.withValues(alpha: 0.5),
-              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-              child: Padding(
-                padding: const EdgeInsets.all(16),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      AppStrings.tr('income', widget.lang),
-                      style: TextStyle(
-                        fontSize: 14,
-                        fontWeight: FontWeight.w600,
-                        color: theme.colorScheme.onSurfaceVariant,
-                      ),
-                    ),
-                    const SizedBox(height: 8),
-                    TextField(
-                      controller: _incomeController,
-                      keyboardType: TextInputType.number,
-                      inputFormatters: [ThousandsSeparatorInputFormatter()],
-                      onTapOutside: (_) => FocusManager.instance.primaryFocus?.unfocus(),
-                      style: const TextStyle(fontSize: 24, fontWeight: FontWeight.bold),
-                      decoration: InputDecoration(
-                        prefixText: 'RM ',
-                        prefixStyle: TextStyle(
-                          fontSize: 20,
-                          fontWeight: FontWeight.w600,
-                          color: theme.colorScheme.primary,
-                        ),
-                        border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
-                        contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-                      ),
-                    ),
-                  ],
+            ExpressiveSectionCard(
+              title: AppStrings.tr('income', widget.lang),
+              icon: Icons.payments_rounded,
+              child: TextField(
+                controller: _incomeController,
+                keyboardType: TextInputType.number,
+                inputFormatters: [ThousandsSeparatorInputFormatter()],
+                onTapOutside: (_) =>
+                    FocusManager.instance.primaryFocus?.unfocus(),
+                style: ExpressiveTheme.tabular(
+                  const TextStyle(
+                    fontSize: 26,
+                    fontWeight: FontWeight.w900,
+                    letterSpacing: -0.5,
+                  ),
+                ),
+                decoration: InputDecoration(
+                  prefixText: 'RM ',
+                  prefixStyle: TextStyle(
+                    fontSize: 21,
+                    fontWeight: FontWeight.w800,
+                    color: cs.primary,
+                  ),
+                  contentPadding: const EdgeInsets.symmetric(
+                    horizontal: 16,
+                    vertical: 14,
+                  ),
                 ),
               ),
             ),
@@ -209,281 +235,296 @@ class _DsrTabState extends State<DsrTab> {
             const SizedBox(height: 12),
 
             // 2. Commitments Card
-            Card(
-              elevation: 0,
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(16),
-                side: BorderSide(color: theme.colorScheme.outlineVariant.withValues(alpha: 0.5)),
-              ),
-              child: Padding(
-                padding: const EdgeInsets.all(16),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      AppStrings.tr('commitments', widget.lang),
-                      style: const TextStyle(fontSize: 14, fontWeight: FontWeight.bold),
+            ExpressiveSectionCard(
+              title: AppStrings.tr('commitments', widget.lang),
+              icon: Icons.receipt_long_rounded,
+              child: Column(
+                children: [
+                  _commitmentField(
+                      AppStrings.tr('carLoan', widget.lang), _carController),
+                  _commitmentField(AppStrings.tr('housingLoan', widget.lang),
+                      _housingController),
+                  _commitmentField(AppStrings.tr('creditCard', widget.lang),
+                      _creditCardController),
+                  _commitmentField(AppStrings.tr('personalLoan', widget.lang),
+                      _personalLoanController),
+                  _commitmentField(
+                      AppStrings.tr('ptptn', widget.lang), _ptptnController),
+                  const SizedBox(height: 6),
+                  Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 14,
+                      vertical: 12,
                     ),
-                    const SizedBox(height: 12),
-                    _commitmentField(AppStrings.tr('carLoan', widget.lang), _carController),
-                    _commitmentField(AppStrings.tr('housingLoan', widget.lang), _housingController),
-                    _commitmentField(AppStrings.tr('creditCard', widget.lang), _creditCardController),
-                    _commitmentField(AppStrings.tr('personalLoan', widget.lang), _personalLoanController),
-                    _commitmentField(AppStrings.tr('ptptn', widget.lang), _ptptnController),
-                    const Divider(),
-                    Row(
+                    decoration: BoxDecoration(
+                      color: cs.surfaceContainerHigh,
+                      borderRadius: BorderRadius.circular(16),
+                    ),
+                    child: Row(
                       mainAxisAlignment: MainAxisAlignment.spaceBetween,
                       children: [
                         Text(
                           AppStrings.tr('totalCommitments', widget.lang),
-                          style: const TextStyle(fontWeight: FontWeight.w600),
+                          style: const TextStyle(
+                            fontSize: 13.5,
+                            fontWeight: FontWeight.w700,
+                          ),
                         ),
                         Text(
                           _fmt(res.totalCommitments),
-                          style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
+                          style: ExpressiveTheme.tabular(
+                            TextStyle(
+                              fontSize: 16,
+                              fontWeight: FontWeight.w900,
+                              color: cs.primary,
+                            ),
+                          ),
                         ),
                       ],
                     ),
-                  ],
-                ),
+                  ),
+                ],
               ),
             ),
 
             const SizedBox(height: 12),
 
             // 3. Bank DSR Limit Selector
-            Card(
-              elevation: 0,
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(16),
-                side: BorderSide(color: theme.colorScheme.outlineVariant.withValues(alpha: 0.5)),
+            ExpressiveSectionCard(
+              title: AppStrings.tr('dsrLimit', widget.lang),
+              icon: Icons.account_balance_rounded,
+              trailing: ExpressiveValueBadge(
+                text: '${_dsrLimitPercent.toInt()}%',
               ),
-              child: Padding(
-                padding: const EdgeInsets.all(16),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                      children: [
-                        Text(
-                          AppStrings.tr('dsrLimit', widget.lang),
-                          style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 14),
-                        ),
-                        Container(
-                          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 3),
-                          decoration: BoxDecoration(
-                            color: theme.colorScheme.primaryContainer,
-                            borderRadius: BorderRadius.circular(8),
-                          ),
-                          child: Text(
-                            '${_dsrLimitPercent.toInt()}%',
-                            style: TextStyle(
-                              fontWeight: FontWeight.bold,
-                              fontSize: 15,
-                              color: theme.colorScheme.onPrimaryContainer,
-                            ),
-                          ),
-                        ),
-                      ],
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    AppStrings.tr('bankPresets', widget.lang),
+                    style: TextStyle(
+                      fontSize: 12,
+                      color: cs.onSurfaceVariant,
+                      fontWeight: FontWeight.w600,
                     ),
-                    const SizedBox(height: 10),
-                    Text(
-                      AppStrings.tr('bankPresets', widget.lang),
-                      style: TextStyle(
-                        fontSize: 12,
-                        color: theme.colorScheme.onSurfaceVariant,
-                        fontWeight: FontWeight.w500,
-                      ),
-                    ),
-                    const SizedBox(height: 8),
-                    Wrap(
-                      spacing: 8,
-                      runSpacing: 8,
-                      children: [
-                        _bankChip('Maybank', 70),
-                        _bankChip('CIMB', 60),
-                        _bankChip('Public Bank', 65),
-                        _bankChip('RHB', 75),
-                        _bankChip('Hong Leong', 70),
-                      ],
-                    ),
-                    const SizedBox(height: 6),
-                    Slider(
-                      value: _dsrLimitPercent,
-                      min: 50,
-                      max: 85,
-                      divisions: 7,
-                      label: '${_dsrLimitPercent.toInt()}%',
-                      onChanged: (val) {
-                        HapticFeedback.selectionClick();
-                        setState(() => _dsrLimitPercent = val);
-                      },
-                    ),
-                  ],
-                ),
+                  ),
+                  const SizedBox(height: 8),
+                  Wrap(
+                    spacing: 8,
+                    runSpacing: 8,
+                    children: [
+                      _bankChip('Maybank', 70),
+                      _bankChip('CIMB', 60),
+                      _bankChip('Public Bank', 65),
+                      _bankChip('RHB', 75),
+                      _bankChip('Hong Leong', 70),
+                    ],
+                  ),
+                  const SizedBox(height: 8),
+                  Slider(
+                    value: _dsrLimitPercent,
+                    min: 50,
+                    max: 85,
+                    divisions: 7,
+                    label: '${_dsrLimitPercent.toInt()}%',
+                    onChanged: (val) {
+                      HapticFeedback.selectionClick();
+                      setState(() => _dsrLimitPercent = val);
+                    },
+                  ),
+                ],
               ),
             ),
 
             const SizedBox(height: 16),
 
-            // 4. DSR Gauge & Health Card (High Contrast)
-            Card(
-              elevation: 2,
-              color: bgContainerColor,
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(20),
-                side: BorderSide(color: borderStrokeColor, width: 1.5),
-              ),
-              child: Padding(
-                padding: const EdgeInsets.all(20),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Row(
-                      children: [
-                        Icon(statusIcon, color: percentageColor, size: 28),
-                        const SizedBox(width: 8),
-                        Text(
-                          AppStrings.tr('currentDsr', widget.lang),
-                          style: TextStyle(
-                            fontSize: 14,
-                            fontWeight: FontWeight.bold,
-                            color: statusTextColor,
+            // 4. DSR Expressive Hero Gauge Card
+            ExpressiveHeroCard(
+              backgroundColor: bgContainerColor,
+              borderColor: borderStrokeColor,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    crossAxisAlignment: CrossAxisAlignment.center,
+                    children: [
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Row(
+                              children: [
+                                Icon(
+                                  statusIcon,
+                                  color: percentageColor,
+                                  size: 22,
+                                ),
+                                const SizedBox(width: 7),
+                                Flexible(
+                                  child: Text(
+                                    AppStrings.tr('currentDsr', widget.lang),
+                                    style: TextStyle(
+                                      fontSize: 13.5,
+                                      fontWeight: FontWeight.w800,
+                                      color: statusTextColor,
+                                    ),
+                                  ),
+                                ),
+                              ],
+                            ),
+                            const SizedBox(height: 8),
+                            Text(
+                              '${res.currentDsrPercent.toStringAsFixed(1)}%',
+                              style: ExpressiveTheme.tabular(
+                                TextStyle(
+                                  fontSize: 40,
+                                  height: 1.05,
+                                  letterSpacing: -1.2,
+                                  fontWeight: FontWeight.w900,
+                                  color: percentageColor,
+                                ),
+                              ),
+                            ),
+                            const SizedBox(height: 6),
+                            Text(
+                              statusText,
+                              style: TextStyle(
+                                fontSize: 12.5,
+                                height: 1.35,
+                                fontWeight: FontWeight.w600,
+                                color: statusDetailColor,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                      const SizedBox(width: 12),
+                      // Expressive curved arc gauge
+                      SizedBox(
+                        width: 86,
+                        height: 86,
+                        child: CustomPaint(
+                          painter: _DsrArcGaugePainter(
+                            dsrPercent: res.currentDsrPercent,
+                            limitPercent: _dsrLimitPercent,
+                            activeColor: percentageColor,
+                            trackColor: borderStrokeColor.withValues(alpha: 0.4),
+                            limitMarkerColor: statusTextColor,
+                          ),
+                          child: Center(
+                            child: Column(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                Text(
+                                  'MAX',
+                                  style: TextStyle(
+                                    fontSize: 9.5,
+                                    fontWeight: FontWeight.w800,
+                                    letterSpacing: 0.6,
+                                    color: statusDetailColor
+                                        .withValues(alpha: 0.8),
+                                  ),
+                                ),
+                                Text(
+                                  '${_dsrLimitPercent.toInt()}%',
+                                  style: ExpressiveTheme.tabular(
+                                    TextStyle(
+                                      fontSize: 14,
+                                      fontWeight: FontWeight.w900,
+                                      color: statusTextColor,
+                                    ),
+                                  ),
+                                ),
+                              ],
+                            ),
                           ),
                         ),
-                      ],
-                    ),
-                    const SizedBox(height: 8),
-                    Text(
-                      '${res.currentDsrPercent.toStringAsFixed(1)}%',
-                      style: TextStyle(
-                        fontSize: 38,
-                        fontWeight: FontWeight.w900,
-                        color: percentageColor,
                       ),
-                    ),
-                    const SizedBox(height: 4),
-                    Text(
-                      statusText,
-                      style: TextStyle(
-                        fontSize: 13,
-                        fontWeight: FontWeight.w600,
-                        color: statusDetailColor,
-                      ),
-                    ),
-
-                    Divider(height: 24, color: borderStrokeColor),
-
-                    // Capacity calculations
-                    Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                      children: [
-                        Text(
+                    ],
+                  ),
+                  Divider(height: 26, color: borderStrokeColor),
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      Flexible(
+                        child: Text(
                           AppStrings.tr('maxInstallment', widget.lang),
                           style: TextStyle(
                             fontSize: 13,
-                            fontWeight: FontWeight.w500,
-                            color: theme.colorScheme.onSurfaceVariant,
+                            fontWeight: FontWeight.w600,
+                            color: cs.onSurfaceVariant,
                           ),
                         ),
-                        Text(
-                          _fmt(res.maxEligibleMonthlyInstallment),
-                          style: TextStyle(
-                            fontWeight: FontWeight.bold,
+                      ),
+                      const SizedBox(width: 8),
+                      Text(
+                        _fmt(res.maxEligibleMonthlyInstallment),
+                        style: ExpressiveTheme.tabular(
+                          TextStyle(
+                            fontWeight: FontWeight.w800,
                             fontSize: 16,
-                            color: theme.colorScheme.onSurface,
+                            color: cs.onSurface,
                           ),
                         ),
-                      ],
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 8),
+                  Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 14,
+                      vertical: 12,
                     ),
-                    const SizedBox(height: 6),
-                    Row(
+                    decoration: BoxDecoration(
+                      color: cs.surface.withValues(alpha: isDark ? 0.35 : 0.65),
+                      borderRadius: BorderRadius.circular(16),
+                    ),
+                    child: Row(
                       mainAxisAlignment: MainAxisAlignment.spaceBetween,
                       children: [
-                        Text(
-                          AppStrings.tr('maxPrice', widget.lang),
-                          style: TextStyle(
-                            fontSize: 13,
-                            fontWeight: FontWeight.w600,
-                            color: theme.colorScheme.onSurfaceVariant,
+                        Flexible(
+                          child: Text(
+                            AppStrings.tr('maxPrice', widget.lang),
+                            style: TextStyle(
+                              fontSize: 13,
+                              fontWeight: FontWeight.w700,
+                              color: cs.onSurface,
+                            ),
                           ),
                         ),
+                        const SizedBox(width: 8),
                         Text(
                           _fmt(res.maxEligiblePropertyPrice),
-                          style: TextStyle(
-                            fontWeight: FontWeight.w900,
-                            fontSize: 17,
-                            color: isDark ? const Color(0xFFFB7185) : theme.colorScheme.primary,
+                          style: ExpressiveTheme.tabular(
+                            TextStyle(
+                              fontWeight: FontWeight.w900,
+                              fontSize: 18,
+                              color: isDark
+                                  ? const Color(0xFFFB7185)
+                                  : cs.primary,
+                            ),
                           ),
                         ),
                       ],
                     ),
-                  ],
-                ),
+                  ),
+                ],
               ),
             ),
 
             const SizedBox(height: 16),
 
             // 5. Actions
-            Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                FilledButton.icon(
-                  style: FilledButton.styleFrom(
-                    backgroundColor: const Color(0xFF128C7E),
-                    foregroundColor: Colors.white,
-                    elevation: 2,
-                    shadowColor: const Color(0xFF128C7E).withValues(alpha: 0.35),
-                    padding: const EdgeInsets.symmetric(vertical: 16),
-                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-                  ),
-                  onPressed: () {
-                    final text = ShareService.formatDsrWhatsApp(
-                      res: res,
-                      lang: widget.lang,
-                      agent: widget.agentProfile,
-                    );
-                    ShareService.launchWhatsApp(text);
-                  },
-                  icon: const Icon(Icons.send_rounded, size: 20),
-                  label: Text(
-                    AppStrings.tr('shareWhatsApp', widget.lang),
-                    style: const TextStyle(fontSize: 15, fontWeight: FontWeight.bold, letterSpacing: 0.2),
-                  ),
-                ),
-                const SizedBox(height: 10),
-                OutlinedButton.icon(
-                  style: OutlinedButton.styleFrom(
-                    padding: const EdgeInsets.symmetric(vertical: 14),
-                    side: BorderSide(color: theme.colorScheme.outlineVariant.withValues(alpha: 0.8), width: 1.2),
-                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-                  ),
-                  onPressed: () {
-                    final text = ShareService.formatDsrWhatsApp(
-                      res: res,
-                      lang: widget.lang,
-                      agent: widget.agentProfile,
-                    );
-                    Clipboard.setData(ClipboardData(text: text));
-                    ScaffoldMessenger.of(context).showSnackBar(
-                      SnackBar(
-                        content: Text(AppStrings.tr('copied', widget.lang)),
-                        behavior: SnackBarBehavior.floating,
-                      ),
-                    );
-                  },
-                  icon: const Icon(Icons.copy_rounded, size: 18),
-                  label: Text(
-                    AppStrings.tr('copyDsr', widget.lang),
-                    style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600),
-                  ),
-                ),
-              ],
+            ExpressiveShareActionGroup(
+              whatsAppLabel: AppStrings.tr('shareWhatsApp', widget.lang),
+              copyLabel: AppStrings.tr('copyDsr', widget.lang),
+              onShareWhatsApp: () => _shareWhatsApp(res),
+              onCopy: () => _copyReport(res),
             ),
 
-            SizedBox(height: max(36.0, MediaQuery.of(context).padding.bottom + 28.0)),
+            SizedBox(
+              height: MediaQuery.of(context).padding.bottom +
+                  kExpressiveFloatingBarClearance,
+            ),
           ],
         ),
       ),
@@ -492,25 +533,36 @@ class _DsrTabState extends State<DsrTab> {
 
   Widget _commitmentField(String label, TextEditingController ctrl) {
     return Padding(
-      padding: const EdgeInsets.only(bottom: 8),
+      padding: const EdgeInsets.only(bottom: 10),
       child: Row(
         children: [
-          Expanded(child: Text(label, style: const TextStyle(fontSize: 13))),
-          const SizedBox(width: 8),
+          Expanded(
+            child: Text(
+              label,
+              style: const TextStyle(
+                fontSize: 13.5,
+                fontWeight: FontWeight.w600,
+              ),
+            ),
+          ),
+          const SizedBox(width: 10),
           SizedBox(
-            width: 145,
-            height: 40,
+            width: 150,
             child: TextField(
               controller: ctrl,
               keyboardType: TextInputType.number,
               inputFormatters: [ThousandsSeparatorInputFormatter()],
-              onTapOutside: (_) => FocusManager.instance.primaryFocus?.unfocus(),
+              onTapOutside: (_) =>
+                  FocusManager.instance.primaryFocus?.unfocus(),
               textAlign: TextAlign.right,
-              style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600),
+              style: ExpressiveTheme.tabular(
+                const TextStyle(fontSize: 14.5, fontWeight: FontWeight.w700),
+              ),
               decoration: const InputDecoration(
                 prefixText: 'RM ',
-                contentPadding: EdgeInsets.symmetric(horizontal: 10, vertical: 8),
-                border: OutlineInputBorder(),
+                isDense: true,
+                contentPadding:
+                    EdgeInsets.symmetric(horizontal: 12, vertical: 11),
               ),
             ),
           ),
@@ -521,35 +573,91 @@ class _DsrTabState extends State<DsrTab> {
 
   Widget _bankChip(String name, double limit) {
     final isSelected = (_dsrLimitPercent == limit);
-    final theme = Theme.of(context);
-    return FilterChip(
+    final cs = Theme.of(context).colorScheme;
+    return ChoiceChip(
       selected: isSelected,
       showCheckmark: false,
       label: Text(
         '$name ${limit.toInt()}%',
         style: TextStyle(
           fontSize: 12,
-          fontWeight: isSelected ? FontWeight.bold : FontWeight.w600,
-          color: isSelected
-              ? theme.colorScheme.onPrimaryContainer
-              : theme.colorScheme.onSurface,
+          fontWeight: isSelected ? FontWeight.w800 : FontWeight.w600,
+          color: isSelected ? cs.onPrimaryContainer : cs.onSurface,
         ),
       ),
-      backgroundColor: theme.colorScheme.surfaceContainerHighest.withValues(alpha: 0.3),
-      selectedColor: theme.colorScheme.primaryContainer,
+      selectedColor: cs.primaryContainer,
       side: BorderSide(
         color: isSelected
-            ? theme.colorScheme.primary
-            : theme.colorScheme.outlineVariant.withValues(alpha: 0.7),
+            ? cs.primary
+            : cs.outlineVariant.withValues(alpha: 0.65),
         width: isSelected ? 1.5 : 1.0,
       ),
-      padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 0),
       visualDensity: VisualDensity.compact,
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
       onSelected: (_) {
         HapticFeedback.selectionClick();
         setState(() => _dsrLimitPercent = limit);
       },
     );
+  }
+}
+
+class _DsrArcGaugePainter extends CustomPainter {
+  final double dsrPercent;
+  final double limitPercent;
+  final Color activeColor;
+  final Color trackColor;
+  final Color limitMarkerColor;
+
+  _DsrArcGaugePainter({
+    required this.dsrPercent,
+    required this.limitPercent,
+    required this.activeColor,
+    required this.trackColor,
+    required this.limitMarkerColor,
+  });
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final center = Offset(size.width / 2, size.height / 2);
+    final radius = (min(size.width, size.height) / 2) - 6;
+    const startAngle = 0.75 * pi;
+    const sweepTotal = 1.5 * pi;
+
+    final trackPaint = Paint()
+      ..color = trackColor
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 9
+      ..strokeCap = StrokeCap.round;
+
+    final rect = Rect.fromCircle(center: center, radius: radius);
+    canvas.drawArc(rect, startAngle, sweepTotal, false, trackPaint);
+
+    final fraction = (dsrPercent / 100.0).clamp(0.0, 1.0);
+    if (fraction > 0) {
+      final activePaint = Paint()
+        ..color = activeColor
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 9
+        ..strokeCap = StrokeCap.round;
+      canvas.drawArc(rect, startAngle, sweepTotal * fraction, false, activePaint);
+    }
+
+    // Small ceiling marker dot on the arc for the selected bank DSR limit
+    final limitFrac = (limitPercent / 100.0).clamp(0.0, 1.0);
+    final markerAngle = startAngle + (sweepTotal * limitFrac);
+    final markerOffset = Offset(
+      center.dx + radius * cos(markerAngle),
+      center.dy + radius * sin(markerAngle),
+    );
+    final dotPaint = Paint()..color = limitMarkerColor;
+    canvas.drawCircle(markerOffset, 3.2, dotPaint);
+  }
+
+  @override
+  bool shouldRepaint(covariant _DsrArcGaugePainter oldDelegate) {
+    return oldDelegate.dsrPercent != dsrPercent ||
+        oldDelegate.limitPercent != limitPercent ||
+        oldDelegate.activeColor != activeColor ||
+        oldDelegate.trackColor != trackColor;
   }
 }
